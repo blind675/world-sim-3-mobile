@@ -1,7 +1,7 @@
 import { AlphaType, ColorType, Skia, type SkImage } from '@shopify/react-native-skia';
 import type { Chunk, Layer, WorldMeta } from './types';
 import { clamp } from './world';
-import { rowTemperature, tintTerrain } from './terrainTemperature';
+import { elevationTemperatureOffset, rowTemperature, tintTerrain } from './terrainTemperature';
 
 const ground: Record<string, [number, number, number]> = {
   ground: [170, 160, 100], short_grass: [150, 170, 110],
@@ -54,7 +54,7 @@ export function makeTerrainImage(chunk: Chunk, layer: Layer, meta: WorldMeta, te
       if (layer === 'waterDepth') color = color.map((v) => v * 0.55) as [number, number, number];
     }
     if (rowC !== undefined && model && water[i] === 0) {
-      const localC = rowC - Math.max(0, heights[i] - seaLevel) * model.elevationCoolingCPerMetre;
+      const localC = rowC + elevationTemperatureOffset(heights[i] - seaLevel, model);
       color = tintTerrain(...color, localC);
     }
     const offset = i * 4;

@@ -1,16 +1,24 @@
-// The server supplies the equatorial sea-level reading and the local cooling
+// The server supplies the equatorial sea-level reading and local temperature
 // coefficients. Round tile colors to half-degree steps to limit raster updates.
 export interface TemperatureModel {
   polarCoolingC: number;
-  elevationCoolingCPerMetre: number;
+  elevationWarmingCPerMetre?: number;
+  elevationCoolingCPerMetre?: number; // Older API responses.
+}
+
+export function elevationTemperatureOffset(elevation: number, model: TemperatureModel): number {
+  const gradient = model.elevationWarmingCPerMetre ?? -(model.elevationCoolingCPerMetre ?? 0);
+  return Math.max(0, elevation) * gradient;
 }
 
 export function terrainTintTemperature(baseC: number | undefined, model: TemperatureModel | undefined,
   layer: string, elevationSpan: number): number | undefined {
   if (baseC === undefined || !Number.isFinite(baseC) || !model || layer === 'waterDepth') return undefined;
   const roundedC = Math.round(baseC * 2) / 2;
-  const lowestC = roundedC - model.polarCoolingC - model.elevationCoolingCPerMetre * elevationSpan;
-  return lowestC < 3 || roundedC > 28 ? roundedC : undefined;
+  const heightOffset = elevationTemperatureOffset(elevationSpan, model);
+  const lowestC = roundedC - model.polarCoolingC + Math.min(0, heightOffset);
+  const highestC = roundedC + Math.max(0, heightOffset);
+  return lowestC < 3 || highestC > 28 ? roundedC : undefined;
 }
 
 export function rowTemperature(baseC: number, y: number, worldHeight: number, model: TemperatureModel) {
