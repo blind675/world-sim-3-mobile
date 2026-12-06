@@ -20,6 +20,7 @@ export const getMeta = () => request<WorldMeta>('/api/world/meta');
 export const getStatus = () => request<{ tickCount: number; agentCount: number; tickMs: number;
   clock?: { day: number; hour: number; minute: number };
   light?: { phase: 'day' | 'night'; level: number };
+  season?: { year: number; season: string; dayOfSeason: number; dayOfYear: number; daysPerSeason: number; daysPerYear: number };
   weather?: string;
   temperatureC?: number }>('/api/simulation/status');
 export const getObjectCatalog = () => request<ObjectCatalog>('/api/object-definitions');

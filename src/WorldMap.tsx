@@ -16,6 +16,7 @@ export type ZoomRequest = { factor: number; key: number };
 
 interface Props {
   meta: WorldMeta;
+  lightLevel?: number;
   layer: Layer;
   focus: FocusRequest | null;
   zoomRequest: ZoomRequest | null;
@@ -95,7 +96,7 @@ function AgentMarker({ agent, selected, camera, centerX, centerY, meta, active }
   </Group> : <Group transform={markerTransform}><Path path={arrow} color="#ffc36b" /></Group>;
 }
 
-export default function WorldMap({ meta, layer, focus, zoomRequest, selectedAgentId, selectedAgent, selectedObject, objectCatalog, following, active, onAgentPress, onObjectPress, onManualMove }: Props) {
+export default function WorldMap({ meta, lightLevel = 1, layer, focus, zoomRequest, selectedAgentId, selectedAgent, selectedObject, objectCatalog, following, active, onAgentPress, onObjectPress, onManualMove }: Props) {
   const [size, setSize] = useState({ width: 360, height: 600 });
   const [camera, setCamera] = useState<Camera>({ cx: meta.width / 2, cy: meta.height / 2, ppc: 4 });
   const [tileVersion, setTileVersion] = useState(0);
@@ -432,6 +433,10 @@ export default function WorldMap({ meta, layer, focus, zoomRequest, selectedAgen
             {tiles.map(({ key, image, x, y }) => (
               <Image key={key} image={image} x={x} y={y} width={meta.chunkSize} height={meta.chunkSize} fit="fill" sampling={{ filter: FilterMode.Nearest }} />
             ))}
+          </Group>
+          {lightLevel < 1 && <Rect x={0} y={0} width={size.width} height={size.height}
+            color={`rgba(7, 16, 37, ${Math.min(0.34, Math.max(0, (1 - lightLevel) * 0.75))})`} />}
+          <Group transform={transform}>
             {objects.map((object) => {
               const definition = definitions[object.definitionId ?? object.type];
               const sprite = spriteImages[definition?.sprite ?? object.type];
