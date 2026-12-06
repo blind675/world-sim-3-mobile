@@ -1,9 +1,12 @@
+import type { TemperatureModel } from './terrainTemperature';
+
 export interface WorldMeta {
   seed: number;
   width: number;
   height: number;
   chunkSize: number;
   wrapMode: 'toroidal';
+  temperatureModel?: TemperatureModel;
   terrain: { minHeight: number; maxHeight: number; seaLevel: number };
   simulation: { tickMs: number; ticksPerDay?: number };
 }

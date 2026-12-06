@@ -1,6 +1,7 @@
 import { AlphaType, ColorType, Skia, type SkImage } from '@shopify/react-native-skia';
 import type { Chunk, Layer, WorldMeta } from './types';
 import { clamp } from './world';
+import { rowTemperature, tintTerrain } from './terrainTemperature';
 
 const ground: Record<string, [number, number, number]> = {
   ground: [170, 160, 100], short_grass: [150, 170, 110],
@@ -29,14 +30,20 @@ function heightColor(h: number, meta: WorldMeta): [number, number, number] {
   return stops[stops.length - 1][1];
 }
 
-export function makeTerrainImage(chunk: Chunk, layer: Layer, meta: WorldMeta): SkImage | null {
+export function makeTerrainImage(chunk: Chunk, layer: Layer, meta: WorldMeta, temperatureC?: number): SkImage | null {
   const size = chunk.size;
   const heights = chunk.layers.height as number[] | undefined;
   const grounds = chunk.layers.groundType as string[] | undefined;
   const water = chunk.layers.waterDepth as number[] | undefined;
   if (!heights || !grounds || !water || heights.length !== size * size) return null;
   const pixels = new Uint8Array(size * size * 4);
+  const model = meta.temperatureModel;
+  const seaLevel = meta.terrain.seaLevel;
+  let rowC: number | undefined;
   for (let i = 0; i < size * size; i++) {
+    if (i % size === 0 && temperatureC !== undefined && model) {
+      rowC = rowTemperature(temperatureC, chunk.cy * size + i / size, meta.height, model);
+    }
     let color: [number, number, number];
     if (layer === 'groundType') color = ground[grounds[i]] ?? [200, 50, 200];
     else if (layer === 'waterDepth' && water[i] > 0) {
@@ -45,6 +52,10 @@ export function makeTerrainImage(chunk: Chunk, layer: Layer, meta: WorldMeta): S
     } else {
       color = heightColor(heights[i], meta);
       if (layer === 'waterDepth') color = color.map((v) => v * 0.55) as [number, number, number];
+    }
+    if (rowC !== undefined && model && water[i] === 0) {
+      const localC = rowC - Math.max(0, heights[i] - seaLevel) * model.elevationCoolingCPerMetre;
+      color = tintTerrain(...color, localC);
     }
     const offset = i * 4;
     pixels[offset] = Math.round(color[0]);

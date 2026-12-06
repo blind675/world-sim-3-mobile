@@ -6,17 +6,19 @@ import Animated, { runOnJS, useAnimatedStyle, useDerivedValue, useFrameCallback,
 import { getChunks, getEntities } from './api';
 import { interpolateAgentPosition, wrappedPathSegments } from './mapMotion';
 import { makeTerrainImage } from './terrain';
+import { terrainTintTemperature } from './terrainTemperature';
 import { OBJECT_IMAGE_SOURCES } from './objectImages';
 import type { Agent, Camera, Chunk, Layer, ObjectCatalog, WorldMeta, WorldObject } from './types';
 import { clamp, minZoom, nearestWrapped, viewportRect, visibleChunks, wrap } from './world';
 
-type CachedTile = { data: Chunk; images: Partial<Record<Layer, SkImage>> };
+type CachedTile = { data: Chunk; images: Partial<Record<Layer, { image: SkImage; temperatureC?: number }>> };
 export type FocusRequest = { x: number; y: number; key: number; duration?: number };
 export type ZoomRequest = { factor: number; key: number };
 
 interface Props {
   meta: WorldMeta;
   lightLevel?: number;
+  temperatureC?: number;
   layer: Layer;
   focus: FocusRequest | null;
   zoomRequest: ZoomRequest | null;
@@ -96,7 +98,9 @@ function AgentMarker({ agent, selected, camera, centerX, centerY, meta, active }
   </Group> : <Group transform={markerTransform}><Path path={arrow} color="#ffc36b" /></Group>;
 }
 
-export default function WorldMap({ meta, lightLevel = 1, layer, focus, zoomRequest, selectedAgentId, selectedAgent, selectedObject, objectCatalog, following, active, onAgentPress, onObjectPress, onManualMove }: Props) {
+export default function WorldMap({ meta, lightLevel = 1, temperatureC, layer, focus, zoomRequest, selectedAgentId, selectedAgent, selectedObject, objectCatalog, following, active, onAgentPress, onObjectPress, onManualMove }: Props) {
+  const tintC = terrainTintTemperature(temperatureC, meta.temperatureModel, layer,
+    meta.terrain.maxHeight - meta.terrain.seaLevel);
   const [size, setSize] = useState({ width: 360, height: 600 });
   const [camera, setCamera] = useState<Camera>({ cx: meta.width / 2, cy: meta.height / 2, ppc: 4 });
   const [tileVersion, setTileVersion] = useState(0);
@@ -242,16 +246,18 @@ export default function WorldMap({ meta, lightLevel = 1, layer, focus, zoomReque
         const key = `${wrap(x, cols)},${wrap(y, rows)}`;
         const tile = cache.current.get(key);
         if (!tile) continue;
-        let image = tile.images[layer];
-        if (!image) {
-          image = makeTerrainImage(tile.data, layer, meta) ?? undefined;
-          if (image) tile.images[layer] = image;
+        let render = tile.images[layer];
+        if (!render || render.temperatureC !== tintC) {
+          const image = makeTerrainImage(tile.data, layer, meta, tintC);
+          if (!image) continue;
+          render = { image, temperatureC: tintC };
+          tile.images[layer] = render;
         }
-        if (image) result.push({ key: `${x},${y}`, image, x: x * meta.chunkSize, y: y * meta.chunkSize });
+        result.push({ key: `${x},${y}`, image: render.image, x: x * meta.chunkSize, y: y * meta.chunkSize });
       }
     }
     return result;
-  }, [layer, meta, range, tileVersion]);
+  }, [layer, meta, range, tileVersion, tintC]);
 
   const rect = useMemo(() => viewportRect(camera, size.width, size.height, meta), [camera, size, meta]);
   const rectKey = `${rect.x},${rect.y},${rect.w},${rect.h}`;

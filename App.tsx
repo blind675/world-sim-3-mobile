@@ -206,6 +206,7 @@ export default function App() {
     <View style={styles.header}>
       <View><Text style={styles.eyebrow}>FLATWORLD / LIVE</Text><Text style={styles.title}>World Simulator</Text>
         {status?.season && <Text style={styles.season}>{readable(status.season.season)} · Year {status.season.year}</Text>}
+        {status?.temperatureC != null && <Text style={styles.statusTemperature}>Equator {status.temperatureC.toFixed(1)}°C</Text>}
       </View>
       <Text style={styles.status}>{status ? `${status.clock
         ? `Day ${status.clock.day}, ${String(status.clock.hour).padStart(2, '0')}:${String(status.clock.minute).padStart(2, '0')}${status.light ? ` ${status.light.phase}` : ''} · `
@@ -215,6 +216,7 @@ export default function App() {
     <View style={styles.map}>
       {meta ? <WorldMap meta={meta} layer={layer} focus={focus} zoomRequest={zoomRequest}
         lightLevel={status?.light?.level ?? 1}
+        temperatureC={status?.temperatureC}
         selectedAgentId={selectedAgent && !selectedAgent.dead ? selectedId : null} selectedAgent={selectedAgent} selectedObject={selectedObject} objectCatalog={objectCatalog} following={follow} active={active} onAgentPress={selectAgent}
         onObjectPress={(object) => {
           setSelectedObject(object);
@@ -360,6 +362,7 @@ const styles = StyleSheet.create({
   eyebrow: { color: '#e8ad5c', fontSize: 10, fontWeight: '700', letterSpacing: 2 },
   title: { color: '#f3f6f7', fontSize: 19, fontWeight: '700', marginTop: 3 },
   season: { color: '#b8d5bc', fontSize: 11, marginTop: 2, textTransform: 'capitalize' },
+  statusTemperature: { color: '#b9cad2', fontSize: 11, marginTop: 2 },
   status: { color: '#b9cad2', fontSize: 11, maxWidth: '48%' },
   map: { flex: 1, minHeight: 200, position: 'relative' },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 12, paddingHorizontal: 25 },
