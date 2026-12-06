@@ -63,6 +63,8 @@ export interface Agent {
   traits?: Record<string, number | string | boolean>;
   effectiveVisionRange?: number;
   temperatureC?: number;
+  airHumidityPct?: number;
+  soilMoisturePct?: number | null;
   memory?: { kind?: string; type?: string; x?: number; y?: number; confidence?: number }[];
   inventory?: CarriedFruit[];
 }

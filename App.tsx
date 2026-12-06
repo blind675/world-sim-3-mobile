@@ -293,6 +293,8 @@ export default function App() {
             {selectedAgent.traits?.circadianType && <Text style={styles.detailLine}>Sleep rhythm  {readable(String(selectedAgent.traits.circadianType))}</Text>}
             {selectedAgent.effectiveVisionRange != null && <Text style={styles.detailLine}>Current vision  {selectedAgent.effectiveVisionRange} cells</Text>}
             {selectedAgent.temperatureC != null && <Text style={styles.detailLine}>Local air  {selectedAgent.temperatureC.toFixed(1)}°C</Text>}
+            {selectedAgent.airHumidityPct != null && <Text style={styles.detailLine}>Air humidity  {selectedAgent.airHumidityPct}%</Text>}
+            {selectedAgent.soilMoisturePct != null && <Text style={styles.detailLine}>Soil moisture  {selectedAgent.soilMoisturePct}%</Text>}
             <Text style={styles.detailLine}>Goal  {selectedAgent.currentGoal ? `${readable(selectedAgent.currentGoal.type)} · ${selectedAgent.currentGoal.targetX}, ${selectedAgent.currentGoal.targetY}` : 'None'}</Text>
             <Text style={styles.detailLine}>Route  {selectedAgent.pathRemaining ?? selectedAgent.path?.length ?? 0} cells remaining</Text>
             <Text style={styles.detailLine}>Position  {Math.round(selectedAgent.x)}, {Math.round(selectedAgent.y)}</Text>
